@@ -1,0 +1,35 @@
+name: build-jar
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate build.gradle
+        run: |
+          gradle_file=$(find . -name "build.gradle" -not -path '*/.*' | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          test -n "$gradle_file"
+          echo "SRC=$(dirname "$gradle_file")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.1.1
+
+      - name: Build JAR
+        run: gradle build --no-daemon
+        working-directory: ${{ env.SRC }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packkeeper-1.20.1-jar
+          path: ${{ env.SRC }}/build/libs/*.jar
+          if-no-files-found: error
